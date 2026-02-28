@@ -150,6 +150,41 @@
             0% { background-position: -200% 0; }
             100% { background-position: 200% 0; }
         }
+
+        .btn-loading {
+            position: relative;
+            color: transparent !important;
+        }
+        
+        .btn-loading::after {
+            content: "";
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            top: 50%;
+            left: 50%;
+            margin-left: -10px;
+            margin-top: -10px;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top-color: #fff;
+            animation: spin 0.8s linear infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .error-shake {
+            animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both;
+        }
+        
+        @keyframes shake {
+            10%, 90% { transform: translate3d(-1px, 0, 0); }
+            20%, 80% { transform: translate3d(2px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
+            40%, 60% { transform: translate3d(4px, 0, 0); }
+        }
     </style>
 </head>
 <body class="antialiased overflow-x-hidden">
@@ -229,6 +264,15 @@
                         </div>
                     </div>
                 </div>
+                
+                <!-- Error Display -->
+                <div id="setupError" class="hidden mx-6 mt-4 p-4 bg-red-500/10 border border-red-500/20 rounded-xl">
+                    <div class="flex items-start gap-3">
+                        <i class="fas fa-exclamation-circle text-red-400 mt-0.5"></i>
+                        <div class="text-sm text-red-300" id="setupErrorText">Error message here</div>
+                    </div>
+                </div>
+
                 <form id="setupForm" onsubmit="saveGitHubConfig(event)" class="p-6 space-y-4">
                     <div class="encryption-badge rounded-xl p-4 mb-4">
                         <div class="flex items-start gap-3">
@@ -241,7 +285,7 @@
                     </div>
 
                     <div class="space-y-2">
-                        <label class="text-sm font-medium text-slate-300">Master Password</label>
+                        <label class="text-sm font-medium text-slate-300">Master Password <span class="text-red-400">*</span></label>
                         <input type="password" id="masterPassword" required minlength="8"
                             class="w-full px-4 py-3 rounded-xl bg-slate-800 border border-slate-700 text-white focus:outline-none input-glow"
                             placeholder="Minimum 8 characters">
@@ -249,40 +293,59 @@
                     </div>
 
                     <div class="space-y-2">
-                        <label class="text-sm font-medium text-slate-300">Confirm Master Password</label>
+                        <label class="text-sm font-medium text-slate-300">Confirm Master Password <span class="text-red-400">*</span></label>
                         <input type="password" id="confirmPassword" required
                             class="w-full px-4 py-3 rounded-xl bg-slate-800 border border-slate-700 text-white focus:outline-none input-glow"
                             placeholder="Repeat password">
                     </div>
                     
                     <div class="space-y-2">
-                        <label class="text-sm font-medium text-slate-300">GitHub Personal Access Token</label>
+                        <label class="text-sm font-medium text-slate-300">GitHub Personal Access Token <span class="text-red-400">*</span></label>
                         <input type="password" id="githubToken" required
                             class="w-full px-4 py-3 rounded-xl bg-slate-800 border border-slate-700 text-white focus:outline-none input-glow"
-                            placeholder="ghp_xxxxxxxxxxxx">
-                        <p class="text-xs text-slate-500">Create at GitHub → Settings → Developer settings → Personal access tokens</p>
+                            placeholder="github_pat_... or ghp_...">
+                        <div class="text-xs text-slate-500 space-y-1">
+                            <p>1. GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens</p>
+                            <p>2. Click "Generate new token"</p>
+                            <p>3. Repository permissions: <strong>Contents: Read and Write</strong></p>
+                        </div>
                     </div>
                     
                     <div class="grid grid-cols-2 gap-4">
                         <div class="space-y-2">
-                            <label class="text-sm font-medium text-slate-300">Repository Owner</label>
+                            <label class="text-sm font-medium text-slate-300">Repository Owner <span class="text-red-400">*</span></label>
                             <input type="text" id="repoOwner" required
                                 class="w-full px-4 py-3 rounded-xl bg-slate-800 border border-slate-700 text-white focus:outline-none input-glow"
                                 placeholder="username">
                         </div>
                         
                         <div class="space-y-2">
-                            <label class="text-sm font-medium text-slate-300">Repository Name</label>
+                            <label class="text-sm font-medium text-slate-300">Repository Name <span class="text-red-400">*</span></label>
                             <input type="text" id="repoName" required
                                 class="w-full px-4 py-3 rounded-xl bg-slate-800 border border-slate-700 text-white focus:outline-none input-glow"
                                 placeholder="ai-project-data">
                         </div>
                     </div>
-                    
-                    <button type="submit" class="w-full px-6 py-3 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-medium transition-all shadow-lg shadow-indigo-500/25 mt-6 flex items-center justify-center gap-2">
-                        <i class="fas fa-lock"></i>
-                        Initialize Secure Storage
+
+                    <!-- Test Connection Button -->
+                    <button type="button" onclick="testGitHubConnection()" id="testConnectionBtn" class="w-full px-4 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 border border-slate-600 text-slate-300 font-medium transition-all flex items-center justify-center gap-2 text-sm">
+                        <i class="fas fa-plug"></i>
+                        Test Connection First (Recommended)
                     </button>
+                    
+                    <button type="submit" id="initStorageBtn" class="w-full px-6 py-3 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-medium transition-all shadow-lg shadow-indigo-500/25 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
+                        <span id="initBtnText"><i class="fas fa-lock"></i> Initialize Secure Storage</span>
+                    </button>
+
+                    <div id="setupProgress" class="hidden">
+                        <div class="flex items-center justify-between text-xs text-slate-400 mb-2">
+                            <span id="setupStep">Validating...</span>
+                            <span id="setupPercent">0%</span>
+                        </div>
+                        <div class="w-full bg-slate-800 rounded-full h-2">
+                            <div id="setupProgressBar" class="bg-gradient-to-r from-indigo-500 to-purple-500 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+                        </div>
+                    </div>
                 </form>
             </div>
         </div>
@@ -300,14 +363,20 @@
                     <h2 class="text-2xl font-display font-bold text-white mb-2">Unlock Your Data</h2>
                     <p class="text-slate-400 text-sm">Enter your master password to decrypt your projects</p>
                 </div>
+                
+                <!-- Unlock Error -->
+                <div id="unlockError" class="hidden mx-6 mt-4 p-3 bg-red-500/10 border border-red-500/20 rounded-lg text-sm text-red-300 text-center">
+                    Incorrect password
+                </div>
+
                 <form id="unlockForm" onsubmit="unlockData(event)" class="p-6 space-y-4">
                     <div class="space-y-2">
                         <input type="password" id="unlockPassword" required autofocus
                             class="w-full px-4 py-3 rounded-xl bg-slate-800 border border-slate-700 text-white focus:outline-none input-glow text-center text-lg"
                             placeholder="Master password">
                     </div>
-                    <button type="submit" class="w-full px-6 py-3 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-medium transition-all shadow-lg shadow-indigo-500/25">
-                        Decrypt & Access
+                    <button type="submit" id="unlockBtn" class="w-full px-6 py-3 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-medium transition-all shadow-lg shadow-indigo-500/25 flex items-center justify-center gap-2">
+                        <span id="unlockBtnText">Decrypt & Access</span>
                     </button>
                     <button type="button" onclick="resetConfiguration()" class="w-full px-6 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 font-medium transition-all text-sm">
                         Reset Configuration (Data will be lost)
@@ -713,17 +782,25 @@
 
         // Encryption functions
         function encryptData(data, password) {
-            return CryptoJS.AES.encrypt(JSON.stringify(data), password, {
-                mode: CryptoJS.mode.GCM,
-                padding: CryptoJS.pad.Pkcs7
-            }).toString();
+            try {
+                return CryptoJS.AES.encrypt(JSON.stringify(data), password, {
+                    mode: CryptoJS.mode.GCM,
+                    padding: CryptoJS.pad.Pkcs7
+                }).toString();
+            } catch (e) {
+                console.error('Encryption error:', e);
+                return null;
+            }
         }
 
         function decryptData(encryptedData, password) {
             try {
                 const bytes = CryptoJS.AES.decrypt(encryptedData, password);
-                return JSON.parse(bytes.toString(CryptoJS.enc.Utf8));
+                const decryptedString = bytes.toString(CryptoJS.enc.Utf8);
+                if (!decryptedString) return null;
+                return JSON.parse(decryptedString);
             } catch (e) {
+                console.error('Decryption error:', e);
                 return null;
             }
         }
@@ -732,79 +809,205 @@
             return CryptoJS.SHA256(password).toString();
         }
 
+        // UI Helper Functions
+        function showSetupError(message) {
+            const errorDiv = document.getElementById('setupError');
+            const errorText = document.getElementById('setupErrorText');
+            errorText.textContent = message;
+            errorDiv.classList.remove('hidden');
+            errorDiv.classList.add('error-shake');
+            setTimeout(() => errorDiv.classList.remove('error-shake'), 500);
+        }
+
+        function hideSetupError() {
+            document.getElementById('setupError').classList.add('hidden');
+        }
+
+        function setSetupProgress(step, percent) {
+            const progressDiv = document.getElementById('setupProgress');
+            const stepText = document.getElementById('setupStep');
+            const percentText = document.getElementById('setupPercent');
+            const progressBar = document.getElementById('setupProgressBar');
+            
+            progressDiv.classList.remove('hidden');
+            stepText.textContent = step;
+            percentText.textContent = percent + '%';
+            progressBar.style.width = percent + '%';
+        }
+
+        function hideSetupProgress() {
+            document.getElementById('setupProgress').classList.add('hidden');
+        }
+
+        function setLoadingState(isLoading) {
+            const btn = document.getElementById('initStorageBtn');
+            const btnText = document.getElementById('initBtnText');
+            
+            if (isLoading) {
+                btn.disabled = true;
+                btn.classList.add('btn-loading');
+                btnText.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Initializing...';
+            } else {
+                btn.disabled = false;
+                btn.classList.remove('btn-loading');
+                btnText.innerHTML = '<i class="fas fa-lock"></i> Initialize Secure Storage';
+            }
+        }
+
+        // Test GitHub Connection
+        async function testGitHubConnection() {
+            const token = document.getElementById('githubToken').value.trim();
+            const owner = document.getElementById('repoOwner').value.trim();
+            const repo = document.getElementById('repoName').value.trim();
+            
+            if (!token || !owner || !repo) {
+                showSetupError('Please fill in all GitHub fields (Token, Owner, and Repository)');
+                return;
+            }
+            
+            const btn = document.getElementById('testConnectionBtn');
+            const originalContent = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Testing...';
+            btn.disabled = true;
+            
+            try {
+                // Test repository access
+                const response = await fetch(`https://api.github.com/repos/${owner}/${repo}`, {
+                    headers: {
+                        'Authorization': `token ${token}`,
+                        'Accept': 'application/vnd.github.v3+json'
+                    }
+                });
+                
+                if (response.status === 200) {
+                    const data = await response.json();
+                    if (data.private) {
+                        showToast('✅ Connection successful! Private repository verified.');
+                        hideSetupError();
+                    } else {
+                        showSetupError('⚠️ Repository is public. Please make it private for security.');
+                    }
+                } else if (response.status === 404) {
+                    showSetupError('❌ Repository not found. Check Owner and Repository name.');
+                } else if (response.status === 401) {
+                    showSetupError('❌ Invalid token. Check your Personal Access Token.');
+                } else {
+                    showSetupError(`❌ Error: ${response.status} - ${response.statusText}`);
+                }
+            } catch (error) {
+                console.error('Test connection error:', error);
+                showSetupError('❌ Network error. Check your internet connection.');
+            } finally {
+                btn.innerHTML = originalContent;
+                btn.disabled = false;
+            }
+        }
+
         // Setup and Authentication
-        function saveGitHubConfig(e) {
+        async function saveGitHubConfig(e) {
             e.preventDefault();
+            hideSetupError();
             
             const password = document.getElementById('masterPassword').value;
             const confirmPass = document.getElementById('confirmPassword').value;
+            const token = document.getElementById('githubToken').value.trim();
+            const owner = document.getElementById('repoOwner').value.trim();
+            const repo = document.getElementById('repoName').value.trim();
             
+            // Validation
             if (password !== confirmPass) {
-                showToast('Passwords do not match', 'error');
+                showSetupError('Passwords do not match. Please check and try again.');
                 return;
             }
             
             if (password.length < 8) {
-                showToast('Password must be at least 8 characters', 'error');
+                showSetupError('Password must be at least 8 characters long.');
                 return;
             }
             
-            masterPassword = password;
-            
-            githubConfig = {
-                token: document.getElementById('githubToken').value,
-                owner: document.getElementById('repoOwner').value,
-                repo: document.getElementById('repoName').value
-            };
-            
-            // Encrypt and store config
-            const encryptedConfig = encryptData(githubConfig, masterPassword);
-            localStorage.setItem('encryptedConfig', encryptedConfig);
-            localStorage.setItem('passwordHash', hashPassword(password));
-            
-            document.getElementById('setupModal').classList.add('hidden');
-            showToast('Secure storage initialized');
-            
-            // Initialize projects file on GitHub
-            initializeRemoteStorage();
-        }
-
-        function unlockData(e) {
-            e.preventDefault();
-            
-            const password = document.getElementById('unlockPassword').value;
-            const savedHash = localStorage.getItem('passwordHash');
-            
-            if (hashPassword(password) !== savedHash) {
-                showToast('Incorrect password', 'error');
+            if (!token || !owner || !repo) {
+                showSetupError('Please fill in all required fields.');
                 return;
             }
             
-            masterPassword = password;
-            
-            const encryptedConfig = localStorage.getItem('encryptedConfig');
-            githubConfig = decryptData(encryptedConfig, password);
-            
-            if (!githubConfig) {
-                showToast('Decryption failed', 'error');
+            // Validate token format
+            if (!token.startsWith('ghp_') && !token.startsWith('github_pat_')) {
+                showSetupError('Invalid token format. Token should start with "ghp_" or "github_pat_"');
                 return;
             }
             
-            document.getElementById('unlockModal').classList.add('hidden');
-            loadProjects();
-        }
-
-        function resetConfiguration() {
-            if (!confirm('WARNING: This will delete all local data. Make sure you have a backup. Continue?')) return;
+            setLoadingState(true);
+            setSetupProgress('Validating credentials...', 20);
             
-            localStorage.clear();
-            location.reload();
+            try {
+                masterPassword = password;
+                
+                githubConfig = {
+                    token: token,
+                    owner: owner,
+                    repo: repo
+                };
+                
+                // Test the connection first
+                setSetupProgress('Testing GitHub connection...', 40);
+                
+                const testResponse = await fetch(`https://api.github.com/repos/${owner}/${repo}`, {
+                    headers: {
+                        'Authorization': `token ${token}`,
+                        'Accept': 'application/vnd.github.v3+json'
+                    }
+                });
+                
+                if (testResponse.status === 404) {
+                    throw new Error('Repository not found. Please check the owner and repository name.');
+                } else if (testResponse.status === 401) {
+                    throw new Error('Invalid GitHub token. Please check your Personal Access Token.');
+                } else if (testResponse.status !== 200) {
+                    throw new Error(`GitHub API error: ${testResponse.status} ${testResponse.statusText}`);
+                }
+                
+                // Encrypt and store config
+                setSetupProgress('Encrypting credentials...', 60);
+                
+                const encryptedConfig = encryptData(githubConfig, masterPassword);
+                if (!encryptedConfig) {
+                    throw new Error('Failed to encrypt configuration. Please try again.');
+                }
+                
+                localStorage.setItem('encryptedConfig', encryptedConfig);
+                localStorage.setItem('passwordHash', hashPassword(password));
+                
+                setSetupProgress('Initializing remote storage...', 80);
+                
+                // Initialize projects file on GitHub
+                const initSuccess = await initializeRemoteStorage();
+                
+                if (!initSuccess) {
+                    throw new Error('Failed to initialize remote storage. Please check your repository permissions.');
+                }
+                
+                setSetupProgress('Complete!', 100);
+                
+                setTimeout(() => {
+                    document.getElementById('setupModal').classList.add('hidden');
+                    hideSetupProgress();
+                    setLoadingState(false);
+                    showToast('Secure storage initialized successfully!');
+                }, 500);
+                
+            } catch (error) {
+                console.error('Setup error:', error);
+                showSetupError(error.message || 'An unexpected error occurred. Please try again.');
+                setLoadingState(false);
+                hideSetupProgress();
+                
+                // Clear partial data
+                masterPassword = null;
+                githubConfig = null;
+            }
         }
 
-        // GitHub API functions
         async function initializeRemoteStorage() {
-            updateSyncStatus('loading', 'Initializing...');
-            
             try {
                 // Check if file exists
                 const response = await fetch(
@@ -820,16 +1023,103 @@
                 if (response.status === 404) {
                     // Create initial encrypted file
                     const encryptedData = encryptData([], masterPassword);
-                    await saveToGitHub(encryptedData, 'Initialize encrypted storage');
+                    if (!encryptedData) {
+                        throw new Error('Encryption failed');
+                    }
+                    
+                    const createResponse = await fetch(
+                        `https://api.github.com/repos/${githubConfig.owner}/${githubConfig.repo}/contents/projects.json`,
+                        {
+                            method: 'PUT',
+                            headers: {
+                                'Authorization': `token ${githubConfig.token}`,
+                                'Accept': 'application/vnd.github.v3+json',
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify({
+                                message: 'Initialize encrypted storage',
+                                content: btoa(encryptedData),
+                                branch: 'main'
+                            })
+                        }
+                    );
+                    
+                    if (!createResponse.ok) {
+                        const errorData = await createResponse.json();
+                        throw new Error(errorData.message || 'Failed to create initial file');
+                    }
+                    
+                    const data = await createResponse.json();
+                    sha = data.content.sha;
+                    projects = [];
+                    return true;
+                    
                 } else if (response.ok) {
                     const data = await response.json();
                     sha = data.sha;
                     // Load existing data
                     await loadProjects();
+                    return true;
+                } else {
+                    const errorData = await response.json();
+                    throw new Error(errorData.message || `GitHub API error: ${response.status}`);
                 }
             } catch (error) {
                 console.error('Initialization error:', error);
-                showToast('Failed to initialize remote storage', 'error');
+                showToast('Failed to initialize: ' + error.message, 'error');
+                return false;
+            }
+        }
+
+        async function unlockData(e) {
+            e.preventDefault();
+            
+            const password = document.getElementById('unlockPassword').value;
+            const savedHash = localStorage.getItem('passwordHash');
+            const errorDiv = document.getElementById('unlockError');
+            const btn = document.getElementById('unlockBtn');
+            const btnText = document.getElementById('unlockBtnText');
+            
+            // Hide previous error
+            errorDiv.classList.add('hidden');
+            
+            // Show loading
+            btn.disabled = true;
+            btnText.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Decrypting...';
+            
+            try {
+                if (hashPassword(password) !== savedHash) {
+                    throw new Error('Incorrect password');
+                }
+                
+                masterPassword = password;
+                
+                const encryptedConfig = localStorage.getItem('encryptedConfig');
+                githubConfig = decryptData(encryptedConfig, password);
+                
+                if (!githubConfig) {
+                    throw new Error('Failed to decrypt configuration. The data may be corrupted.');
+                }
+                
+                // Verify we have all required fields
+                if (!githubConfig.token || !githubConfig.owner || !githubConfig.repo) {
+                    throw new Error('Invalid configuration data');
+                }
+                
+                document.getElementById('unlockModal').classList.add('hidden');
+                
+                // Load projects
+                await loadProjects();
+                
+                showToast('Welcome back! Data decrypted successfully.');
+                
+            } catch (error) {
+                console.error('Unlock error:', error);
+                errorDiv.textContent = error.message;
+                errorDiv.classList.remove('hidden');
+                
+                btn.disabled = false;
+                btnText.textContent = 'Decrypt & Access';
             }
         }
 
@@ -855,44 +1145,61 @@
                     const encryptedContent = atob(data.content);
                     const decryptedProjects = decryptData(encryptedContent, masterPassword);
                     
-                    if (decryptedProjects) {
-                        // Check for local pending changes
-                        const localPending = localStorage.getItem('pendingProjects');
-                        if (localPending && offlineMode) {
-                            const localProjects = JSON.parse(localPending);
-                            if (JSON.stringify(localProjects) !== JSON.stringify(decryptedProjects)) {
-                                showConflictResolution(localProjects, decryptedProjects);
-                                return;
-                            }
-                        }
-                        
-                        projects = decryptedProjects;
-                        saveToLocalCache();
-                        renderProjects();
-                        updateStats();
-                        updateSyncStatus('synced', 'Synced');
-                        pendingChanges = 0;
-                        updatePendingBadge();
-                    } else {
-                        throw new Error('Decryption failed');
+                    if (decryptedProjects === null) {
+                        throw new Error('Failed to decrypt data. Wrong password or corrupted data.');
                     }
+                    
+                    // Check for local pending changes
+                    const localPending = localStorage.getItem('pendingProjects');
+                    if (localPending && offlineMode) {
+                        const localProjects = JSON.parse(localPending);
+                        if (JSON.stringify(localProjects) !== JSON.stringify(decryptedProjects)) {
+                            showConflictResolution(localProjects, decryptedProjects);
+                            return;
+                        }
+                    }
+                    
+                    projects = decryptedProjects;
+                    saveToLocalCache();
+                    renderProjects();
+                    updateStats();
+                    updateSyncStatus('synced', 'Synced');
+                    pendingChanges = 0;
+                    updatePendingBadge();
+                } else if (response.status === 404) {
+                    // File doesn't exist yet
+                    projects = [];
+                    renderProjects();
+                    updateStats();
+                    updateSyncStatus('synced', 'Ready');
+                } else if (response.status === 401) {
+                    throw new Error('Invalid credentials. Please reset configuration.');
                 } else {
-                    throw new Error('Failed to load');
+                    throw new Error(`GitHub API error: ${response.status}`);
                 }
             } catch (error) {
                 console.error('Load error:', error);
+                
                 // Try to load from local cache
                 const cached = localStorage.getItem('cachedProjects');
                 if (cached) {
-                    projects = JSON.parse(cached);
-                    renderProjects();
-                    updateStats();
-                    updateSyncStatus('error', 'Offline mode');
-                    showToast('Using cached data. Sync when online.');
+                    try {
+                        projects = JSON.parse(cached);
+                        renderProjects();
+                        updateStats();
+                        updateSyncStatus('error', 'Offline mode');
+                        showToast('Using cached data. ' + error.message);
+                    } catch (e) {
+                        projects = [];
+                        renderProjects();
+                        updateStats();
+                        showToast('Error loading data: ' + error.message, 'error');
+                    }
                 } else {
                     projects = [];
                     renderProjects();
                     updateStats();
+                    showToast('Error: ' + error.message, 'error');
                 }
             }
         }
@@ -917,6 +1224,10 @@
             
             try {
                 const dataToSave = encryptedData || encryptData(projects, masterPassword);
+                if (!dataToSave) {
+                    throw new Error('Encryption failed');
+                }
+                
                 const commitMessage = message || `Update projects - ${new Date().toLocaleString()}`;
                 
                 const body = {
@@ -948,21 +1259,23 @@
                     showToast('Saved securely to cloud');
                     return true;
                 } else if (response.status === 409) {
-                    // Conflict detected
                     showToast('Conflict detected. Resolving...', 'error');
                     await handleConflict();
                     return false;
+                } else if (response.status === 401) {
+                    throw new Error('Authentication failed. Please check your token.');
                 } else {
-                    throw new Error('Save failed');
+                    const errorData = await response.json();
+                    throw new Error(errorData.message || 'Save failed');
                 }
             } catch (error) {
                 console.error('Save error:', error);
                 if (offlineMode) {
                     queuePendingChanges();
-                    showToast('Saved locally. Sync failed.');
+                    showToast('Saved locally. Sync failed: ' + error.message);
                 } else {
                     updateSyncStatus('error', 'Save failed');
-                    showToast('Failed to save', 'error');
+                    showToast('Failed to save: ' + error.message, 'error');
                 }
                 return false;
             } finally {
@@ -1020,7 +1333,6 @@
             } else if (strategy === 'remote') {
                 projects = remote;
             } else if (strategy === 'merge') {
-                // Merge unique projects from both
                 const merged = [...local];
                 remote.forEach(remoteProject => {
                     if (!merged.find(p => p.id === remoteProject.id)) {
@@ -1034,13 +1346,11 @@
             renderProjects();
             updateStats();
             
-            // Force save merged result
-            sha = null; // Clear SHA to force overwrite
+            sha = null;
             await saveToGitHub();
         }
 
         async function handleConflict() {
-            // Reload remote data and show conflict resolution
             await loadProjects();
         }
 
@@ -1280,6 +1590,13 @@
                 icon.className = 'w-2 h-2 rounded-full bg-yellow-500';
                 btnIcon.className = 'fas fa-clock';
             }
+        }
+
+        function resetConfiguration() {
+            if (!confirm('WARNING: This will delete all local data. Make sure you have a backup. Continue?')) return;
+            
+            localStorage.clear();
+            location.reload();
         }
 
         // Backup functions
