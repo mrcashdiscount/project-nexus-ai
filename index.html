@@ -1,0 +1,1365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Project Nexus | Secure Cloud Sync</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #6366f1;
+            --secondary: #ec4899;
+            --accent: #8b5cf6;
+            --dark: #0f172a;
+            --darker: #020617;
+        }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #312e81 100%);
+            min-height: 100vh;
+            color: #e2e8f0;
+        }
+        
+        .font-display {
+            font-family: 'Space Grotesk', sans-serif;
+        }
+        
+        .glass-panel {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .platform-card {
+            background: linear-gradient(145deg, rgba(30, 41, 59, 0.8), rgba(15, 23, 42, 0.9));
+            border: 1px solid rgba(99, 102, 241, 0.2);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .platform-card:hover {
+            transform: translateY(-4px);
+            border-color: rgba(99, 102, 241, 0.5);
+            box-shadow: 0 20px 40px -10px rgba(99, 102, 241, 0.3);
+        }
+        
+        .gradient-text {
+            background: linear-gradient(135deg, #818cf8 0%, #c084fc 50%, #f472b6 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .input-glow:focus {
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.3);
+            border-color: #6366f1;
+        }
+        
+        .platform-icon {
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 10px;
+            font-size: 1.2rem;
+        }
+        
+        .scroll-hidden::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        
+        .scroll-hidden::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.5);
+            border-radius: 4px;
+        }
+        
+        .scroll-hidden::-webkit-scrollbar-thumb {
+            background: rgba(99, 102, 241, 0.5);
+            border-radius: 4px;
+        }
+        
+        .animate-fade-in {
+            animation: fadeIn 0.5s ease-out;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .tag {
+            background: rgba(99, 102, 241, 0.2);
+            border: 1px solid rgba(99, 102, 241, 0.3);
+        }
+        
+        .status-active { background: rgba(34, 197, 94, 0.2); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.3); }
+        .status-paused { background: rgba(234, 179, 8, 0.2); color: #facc15; border: 1px solid rgba(234, 179, 8, 0.3); }
+        .status-archived { background: rgba(148, 163, 184, 0.2); color: #94a3b8; border: 1px solid rgba(148, 163, 184, 0.3); }
+        
+        .modal-enter {
+            animation: modalEnter 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        @keyframes modalEnter {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        
+        .sync-indicator {
+            animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: .5; }
+        }
+        
+        .offline-badge {
+            background: linear-gradient(90deg, rgba(234, 179, 8, 0.2), rgba(234, 179, 8, 0.1));
+            border: 1px solid rgba(234, 179, 8, 0.3);
+            animation: slideIn 0.3s ease-out;
+        }
+        
+        @keyframes slideIn {
+            from { transform: translateY(-100%); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        
+        .conflict-badge {
+            background: linear-gradient(90deg, rgba(239, 68, 68, 0.2), rgba(239, 68, 68, 0.1));
+            border: 1px solid rgba(239, 68, 68, 0.3);
+        }
+        
+        .encryption-badge {
+            background: linear-gradient(90deg, rgba(99, 102, 241, 0.2), rgba(139, 92, 246, 0.1));
+            border: 1px solid rgba(99, 102, 241, 0.3);
+        }
+        
+        .loading-shimmer {
+            background: linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.1) 50%, rgba(255,255,255,0) 100%);
+            background-size: 200% 100%;
+            animation: shimmer 2s infinite;
+        }
+        
+        @keyframes shimmer {
+            0% { background-position: -200% 0; }
+            100% { background-position: 200% 0; }
+        }
+    </style>
+</head>
+<body class="antialiased overflow-x-hidden">
+
+    <!-- Offline Indicator -->
+    <div id="offlineBanner" class="hidden fixed top-0 left-0 right-0 z-[200] offline-badge px-4 py-2 text-center">
+        <div class="flex items-center justify-center gap-2 text-yellow-400 text-sm font-medium">
+            <i class="fas fa-wifi-slash"></i>
+            <span>You're offline. Changes will sync when connection is restored.</span>
+            <button onclick="attemptSync()" class="ml-2 px-3 py-1 rounded bg-yellow-500/20 hover:bg-yellow-500/30 text-yellow-300 text-xs transition-colors">
+                Try Now
+            </button>
+        </div>
+    </div>
+
+    <!-- Conflict Resolution Modal -->
+    <div id="conflictModal" class="fixed inset-0 z-[200] hidden">
+        <div class="absolute inset-0 bg-black/90 backdrop-blur-sm"></div>
+        <div class="absolute inset-0 flex items-center justify-center p-4 pointer-events-none">
+            <div class="glass-panel w-full max-w-2xl rounded-2xl border border-white/10 shadow-2xl pointer-events-auto modal-enter">
+                <div class="p-6 border-b border-white/10 conflict-badge">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-full bg-red-500/20 flex items-center justify-center">
+                            <i class="fas fa-exclamation-triangle text-red-400"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-xl font-display font-bold text-white">Sync Conflict Detected</h2>
+                            <p class="text-sm text-red-300">Changes were made on another device</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="p-6 space-y-4">
+                    <p class="text-slate-300 text-sm">Both your local changes and remote changes have been modified. Choose which version to keep:</p>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="p-4 bg-slate-800/50 rounded-xl border border-slate-700 hover:border-indigo-500/50 cursor-pointer transition-all" onclick="resolveConflict('local')">
+                            <div class="flex items-center gap-2 mb-2">
+                                <i class="fas fa-laptop text-indigo-400"></i>
+                                <span class="font-medium text-white">Local Version</span>
+                            </div>
+                            <p class="text-xs text-slate-400 mb-2" id="localChangeTime">Modified: Just now</p>
+                            <div class="text-xs text-slate-500" id="localChanges">Your current changes</div>
+                        </div>
+                        
+                        <div class="p-4 bg-slate-800/50 rounded-xl border border-slate-700 hover:border-emerald-500/50 cursor-pointer transition-all" onclick="resolveConflict('remote')">
+                            <div class="flex items-center gap-2 mb-2">
+                                <i class="fas fa-cloud text-emerald-400"></i>
+                                <span class="font-medium text-white">Remote Version</span>
+                            </div>
+                            <p class="text-xs text-slate-400 mb-2" id="remoteChangeTime">Modified: Unknown</p>
+                            <div class="text-xs text-slate-500" id="remoteChanges">Server version</div>
+                        </div>
+                    </div>
+                    
+                    <button onclick="resolveConflict('merge')" class="w-full py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-medium transition-all flex items-center justify-center gap-2">
+                        <i class="fas fa-code-branch"></i>
+                        Merge Both (Keep All Unique Projects)
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Setup Modal -->
+    <div id="setupModal" class="fixed inset-0 z-[200] hidden">
+        <div class="absolute inset-0 bg-black/90 backdrop-blur-sm"></div>
+        <div class="absolute inset-0 flex items-center justify-center p-4 pointer-events-none">
+            <div class="glass-panel w-full max-w-lg rounded-2xl border border-white/10 shadow-2xl pointer-events-auto modal-enter">
+                <div class="p-6 border-b border-white/10">
+                    <div class="flex items-center gap-3 mb-2">
+                        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center">
+                            <i class="fas fa-shield-alt text-white"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-2xl font-display font-bold text-white">Secure Setup</h2>
+                            <p class="text-slate-400 text-sm">End-to-end encrypted cloud synchronization</p>
+                        </div>
+                    </div>
+                </div>
+                <form id="setupForm" onsubmit="saveGitHubConfig(event)" class="p-6 space-y-4">
+                    <div class="encryption-badge rounded-xl p-4 mb-4">
+                        <div class="flex items-start gap-3">
+                            <i class="fas fa-lock text-indigo-400 mt-0.5"></i>
+                            <div class="text-sm text-indigo-200">
+                                <p class="font-medium mb-1">AES-256 Encryption Enabled</p>
+                                <p class="text-indigo-300/80">Your data is encrypted before leaving this device. You'll need to set a master password to decrypt your data on other devices.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="space-y-2">
+                        <label class="text-sm font-medium text-slate-300">Master Password</label>
+                        <input type="password" id="masterPassword" required minlength="8"
+                            class="w-full px-4 py-3 rounded-xl bg-slate-800 border border-slate-700 text-white focus:outline-none input-glow"
+                            placeholder="Minimum 8 characters">
+                        <p class="text-xs text-slate-500">This encrypts your GitHub token and project data. Never forget this password!</p>
+                    </div>
+
+                    <div class="space-y-2">
+                        <label class="text-sm font-medium text-slate-300">Confirm Master Password</label>
+                        <input type="password" id="confirmPassword" required
+                            class="w-full px-4 py-3 rounded-xl bg-slate-800 border border-slate-700 text-white focus:outline-none input-glow"
+                            placeholder="Repeat password">
+                    </div>
+                    
+                    <div class="space-y-2">
+                        <label class="text-sm font-medium text-slate-300">GitHub Personal Access Token</label>
+                        <input type="password" id="githubToken" required
+                            class="w-full px-4 py-3 rounded-xl bg-slate-800 border border-slate-700 text-white focus:outline-none input-glow"
+                            placeholder="ghp_xxxxxxxxxxxx">
+                        <p class="text-xs text-slate-500">Create at GitHub → Settings → Developer settings → Personal access tokens</p>
+                    </div>
+                    
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="space-y-2">
+                            <label class="text-sm font-medium text-slate-300">Repository Owner</label>
+                            <input type="text" id="repoOwner" required
+                                class="w-full px-4 py-3 rounded-xl bg-slate-800 border border-slate-700 text-white focus:outline-none input-glow"
+                                placeholder="username">
+                        </div>
+                        
+                        <div class="space-y-2">
+                            <label class="text-sm font-medium text-slate-300">Repository Name</label>
+                            <input type="text" id="repoName" required
+                                class="w-full px-4 py-3 rounded-xl bg-slate-800 border border-slate-700 text-white focus:outline-none input-glow"
+                                placeholder="ai-project-data">
+                        </div>
+                    </div>
+                    
+                    <button type="submit" class="w-full px-6 py-3 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-medium transition-all shadow-lg shadow-indigo-500/25 mt-6 flex items-center justify-center gap-2">
+                        <i class="fas fa-lock"></i>
+                        Initialize Secure Storage
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Unlock Modal (For returning users) -->
+    <div id="unlockModal" class="fixed inset-0 z-[200] hidden">
+        <div class="absolute inset-0 bg-black/90 backdrop-blur-sm"></div>
+        <div class="absolute inset-0 flex items-center justify-center p-4 pointer-events-none">
+            <div class="glass-panel w-full max-w-md rounded-2xl border border-white/10 shadow-2xl pointer-events-auto modal-enter">
+                <div class="p-6 border-b border-white/10 text-center">
+                    <div class="w-16 h-16 rounded-full bg-indigo-500/20 flex items-center justify-center mx-auto mb-4">
+                        <i class="fas fa-lock text-indigo-400 text-2xl"></i>
+                    </div>
+                    <h2 class="text-2xl font-display font-bold text-white mb-2">Unlock Your Data</h2>
+                    <p class="text-slate-400 text-sm">Enter your master password to decrypt your projects</p>
+                </div>
+                <form id="unlockForm" onsubmit="unlockData(event)" class="p-6 space-y-4">
+                    <div class="space-y-2">
+                        <input type="password" id="unlockPassword" required autofocus
+                            class="w-full px-4 py-3 rounded-xl bg-slate-800 border border-slate-700 text-white focus:outline-none input-glow text-center text-lg"
+                            placeholder="Master password">
+                    </div>
+                    <button type="submit" class="w-full px-6 py-3 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-medium transition-all shadow-lg shadow-indigo-500/25">
+                        Decrypt & Access
+                    </button>
+                    <button type="button" onclick="resetConfiguration()" class="w-full px-6 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 font-medium transition-all text-sm">
+                        Reset Configuration (Data will be lost)
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Navigation -->
+    <nav class="glass-panel sticky top-0 z-50 border-b border-white/10" id="mainNav">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16 items-center">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/30">
+                        <i class="fas fa-layer-group text-white text-lg"></i>
+                    </div>
+                    <div>
+                        <h1 class="font-display font-bold text-xl tracking-tight">AI Project<span class="gradient-text"> Nexus</span></h1>
+                        <div class="flex items-center gap-2 text-xs text-slate-400">
+                            <span>Secure Cloud Sync</span>
+                            <span class="w-1 h-1 rounded-full bg-slate-600"></span>
+                            <span id="connectionStatus" class="text-emerald-400">Online</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="flex items-center gap-3">
+                    <!-- Pending Changes Badge -->
+                    <div id="pendingBadge" class="hidden items-center gap-2 px-3 py-1.5 rounded-lg bg-yellow-500/20 border border-yellow-500/30 text-yellow-400 text-xs">
+                        <i class="fas fa-clock"></i>
+                        <span id="pendingCount">0 pending</span>
+                    </div>
+                    
+                    <!-- Sync Status -->
+                    <div id="syncStatus" class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-800/50 border border-slate-700 text-xs">
+                        <div id="syncIcon" class="w-2 h-2 rounded-full bg-emerald-500"></div>
+                        <span id="syncText" class="text-slate-400">Synced</span>
+                    </div>
+                    
+                    <button onclick="manualSync()" id="syncBtn" class="flex items-center gap-2 px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 transition-all text-sm disabled:opacity-50 disabled:cursor-not-allowed">
+                        <i class="fas fa-sync-alt" id="syncIconBtn"></i>
+                        <span class="hidden sm:inline">Sync</span>
+                    </button>
+                    
+                    <button onclick="openSettings()" class="w-10 h-10 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 flex items-center justify-center text-slate-400 hover:text-white transition-all">
+                        <i class="fas fa-cog"></i>
+                    </button>
+                    
+                    <button onclick="openModal()" class="flex items-center gap-2 px-5 py-2.5 rounded-lg bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-medium transition-all shadow-lg shadow-indigo-500/25 hover:shadow-indigo-500/40 transform hover:-translate-y-0.5">
+                        <i class="fas fa-plus"></i>
+                        <span>New</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        
+        <!-- Stats Overview -->
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+            <div class="glass-panel rounded-2xl p-6 border border-white/5">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-slate-400 text-sm font-medium">Total</span>
+                    <div class="w-8 h-8 rounded-lg bg-indigo-500/20 flex items-center justify-center">
+                        <i class="fas fa-cube text-indigo-400 text-sm"></i>
+                    </div>
+                </div>
+                <div class="text-3xl font-display font-bold text-white" id="totalProjects">0</div>
+            </div>
+            
+            <div class="glass-panel rounded-2xl p-6 border border-white/5">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-slate-400 text-sm font-medium">Active</span>
+                    <div class="w-8 h-8 rounded-lg bg-emerald-500/20 flex items-center justify-center">
+                        <i class="fas fa-play text-emerald-400 text-sm"></i>
+                    </div>
+                </div>
+                <div class="text-3xl font-display font-bold text-emerald-400" id="activeProjects">0</div>
+            </div>
+            
+            <div class="glass-panel rounded-2xl p-6 border border-white/5">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-slate-400 text-sm font-medium">Platforms</span>
+                    <div class="w-8 h-8 rounded-lg bg-purple-500/20 flex items-center justify-center">
+                        <i class="fas fa-network-wired text-purple-400 text-sm"></i>
+                    </div>
+                </div>
+                <div class="text-3xl font-display font-bold text-purple-400">9</div>
+            </div>
+            
+            <div class="glass-panel rounded-2xl p-6 border border-white/5">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-slate-400 text-sm font-medium">Emails</span>
+                    <div class="w-8 h-8 rounded-lg bg-pink-500/20 flex items-center justify-center">
+                        <i class="fas fa-envelope text-pink-400 text-sm"></i>
+                    </div>
+                </div>
+                <div class="text-3xl font-display font-bold text-pink-400" id="uniqueEmails">0</div>
+            </div>
+        </div>
+
+        <!-- Search & Filter Bar -->
+        <div class="glass-panel rounded-2xl p-4 mb-6 border border-white/5 flex flex-col sm:flex-row gap-4">
+            <div class="flex-1 relative">
+                <i class="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                <input type="text" id="searchInput" placeholder="Search projects, emails..." 
+                    class="w-full pl-12 pr-4 py-3 rounded-xl bg-slate-900/50 border border-slate-700 text-white placeholder-slate-500 focus:outline-none input-glow transition-all"
+                    oninput="filterProjects()">
+            </div>
+            <div class="flex gap-2 overflow-x-auto pb-2 sm:pb-0">
+                <select id="platformFilter" onchange="filterProjects()" class="px-4 py-3 rounded-xl bg-slate-900/50 border border-slate-700 text-white focus:outline-none input-glow min-w-[140px]">
+                    <option value="">All Platforms</option>
+                    <option value="Replit">Replit</option>
+                    <option value="Lovable">Lovable</option>
+                    <option value="Base44">Base44</option>
+                    <option value="ChatGPT">ChatGPT</option>
+                    <option value="Grok">Grok</option>
+                    <option value="Gemini">Gemini</option>
+                    <option value="BlueSeek">BlueSeek</option>
+                    <option value="Kimi">Kimi</option>
+                    <option value="Google Gems">Google Gems</option>
+                </select>
+                <select id="statusFilter" onchange="filterProjects()" class="px-4 py-3 rounded-xl bg-slate-900/50 border border-slate-700 text-white focus:outline-none input-glow min-w-[120px]">
+                    <option value="">All Status</option>
+                    <option value="Active">Active</option>
+                    <option value="Paused">Paused</option>
+                    <option value="Archived">Archived</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- Projects Grid -->
+        <div id="projectsContainer" class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
+            <!-- Projects will be injected here -->
+        </div>
+
+        <!-- Empty State -->
+        <div id="emptyState" class="hidden text-center py-20">
+            <div class="w-24 h-24 rounded-full bg-slate-800 flex items-center justify-center mx-auto mb-6">
+                <i class="fas fa-folder-open text-4xl text-slate-600"></i>
+            </div>
+            <h3 class="text-xl font-display font-semibold text-white mb-2">No projects found</h3>
+            <p class="text-slate-400 mb-6">Start by adding your first AI project</p>
+            <button onclick="openModal()" class="px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-medium transition-all">
+                Create Project
+            </button>
+        </div>
+    </main>
+
+    <!-- Add/Edit Modal -->
+    <div id="projectModal" class="fixed inset-0 z-[100] hidden">
+        <div class="absolute inset-0 bg-black/80 backdrop-blur-sm" onclick="closeModal()"></div>
+        <div class="absolute inset-0 flex items-center justify-center p-4 pointer-events-none">
+            <div class="glass-panel w-full max-w-2xl rounded-2xl border border-white/10 shadow-2xl pointer-events-auto modal-enter max-h-[90vh] overflow-y-auto">
+                <div class="p-6 border-b border-white/10 flex justify-between items-center sticky top-0 bg-slate-900/90 backdrop-blur-xl z-10">
+                    <h2 class="text-2xl font-display font-bold text-white" id="modalTitle">New Project</h2>
+                    <button onclick="closeModal()" class="w-10 h-10 rounded-full hover:bg-white/10 flex items-center justify-center transition-colors">
+                        <i class="fas fa-times text-slate-400"></i>
+                    </button>
+                </div>
+                
+                <form id="projectForm" onsubmit="saveProject(event)" class="p-6 space-y-6">
+                    <input type="hidden" id="projectId">
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="space-y-2">
+                            <label class="text-sm font-medium text-slate-300">Project Name</label>
+                            <input type="text" id="projectName" required
+                                class="w-full px-4 py-3 rounded-xl bg-slate-800 border border-slate-700 text-white focus:outline-none input-glow"
+                                placeholder="e.g., AI Chat Assistant">
+                        </div>
+                        
+                        <div class="space-y-2">
+                            <label class="text-sm font-medium text-slate-300">Platform</label>
+                            <select id="projectPlatform" required
+                                class="w-full px-4 py-3 rounded-xl bg-slate-800 border border-slate-700 text-white focus:outline-none input-glow">
+                                <option value="">Select Platform</option>
+                                <option value="Replit">Replit</option>
+                                <option value="Lovable">Lovable</option>
+                                <option value="Base44">Base44</option>
+                                <option value="ChatGPT">ChatGPT</option>
+                                <option value="Grok">Grok</option>
+                                <option value="Gemini">Gemini</option>
+                                <option value="BlueSeek">BlueSeek</option>
+                                <option value="Kimi">Kimi</option>
+                                <option value="Google Gems">Google Gems</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="space-y-2">
+                        <label class="text-sm font-medium text-slate-300">Associated Email</label>
+                        <input type="email" id="projectEmail" required
+                            class="w-full px-4 py-3 rounded-xl bg-slate-800 border border-slate-700 text-white focus:outline-none input-glow"
+                            placeholder="email@example.com">
+                    </div>
+
+                    <div class="space-y-2">
+                        <label class="text-sm font-medium text-slate-300">Project URL</label>
+                        <input type="url" id="projectUrl" required
+                            class="w-full px-4 py-3 rounded-xl bg-slate-800 border border-slate-700 text-white focus:outline-none input-glow"
+                            placeholder="https://...">
+                    </div>
+
+                    <div class="space-y-2">
+                        <label class="text-sm font-medium text-slate-300">Description</label>
+                        <textarea id="projectDescription" rows="3"
+                            class="w-full px-4 py-3 rounded-xl bg-slate-800 border border-slate-700 text-white focus:outline-none input-glow resize-none"
+                            placeholder="Brief description of the project..."></textarea>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-6">
+                        <div class="space-y-2">
+                            <label class="text-sm font-medium text-slate-300">Status</label>
+                            <select id="projectStatus"
+                                class="w-full px-4 py-3 rounded-xl bg-slate-800 border border-slate-700 text-white focus:outline-none input-glow">
+                                <option value="Active">Active</option>
+                                <option value="Paused">Paused</option>
+                                <option value="Archived">Archived</option>
+                            </select>
+                        </div>
+                        
+                        <div class="space-y-2">
+                            <label class="text-sm font-medium text-slate-300">Tags (comma separated)</label>
+                            <input type="text" id="projectTags"
+                                class="w-full px-4 py-3 rounded-xl bg-slate-800 border border-slate-700 text-white focus:outline-none input-glow"
+                                placeholder="AI, Web, API...">
+                        </div>
+                    </div>
+
+                    <div class="flex gap-3 pt-4 border-t border-white/10">
+                        <button type="button" onclick="closeModal()" class="flex-1 px-6 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-medium transition-all border border-slate-700">
+                            Cancel
+                        </button>
+                        <button type="submit" class="flex-1 px-6 py-3 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-medium transition-all shadow-lg shadow-indigo-500/25">
+                            Save Project
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="settingsModal" class="fixed inset-0 z-[100] hidden">
+        <div class="absolute inset-0 bg-black/80 backdrop-blur-sm" onclick="closeSettings()"></div>
+        <div class="absolute inset-0 flex items-center justify-center p-4 pointer-events-none">
+            <div class="glass-panel w-full max-w-md rounded-2xl border border-white/10 shadow-2xl pointer-events-auto modal-enter">
+                <div class="p-6 border-b border-white/10 flex justify-between items-center">
+                    <h2 class="text-xl font-display font-bold text-white">Settings</h2>
+                    <button onclick="closeSettings()" class="w-8 h-8 rounded-full hover:bg-white/10 flex items-center justify-center transition-colors">
+                        <i class="fas fa-times text-slate-400"></i>
+                    </button>
+                </div>
+                <div class="p-6 space-y-4">
+                    <div class="flex items-center justify-between p-4 bg-slate-800/50 rounded-xl border border-slate-700">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-lg bg-indigo-500/20 flex items-center justify-center">
+                                <i class="fas fa-lock text-indigo-400"></i>
+                            </div>
+                            <div>
+                                <p class="font-medium text-white">Encryption</p>
+                                <p class="text-xs text-emerald-400">AES-256 Active</p>
+                            </div>
+                        </div>
+                        <i class="fas fa-check-circle text-emerald-400 text-xl"></i>
+                    </div>
+
+                    <div class="flex items-center justify-between p-4 bg-slate-800/50 rounded-xl border border-slate-700">
+                        <div>
+                            <p class="font-medium text-white">GitHub Repository</p>
+                            <p class="text-sm text-slate-400" id="settingsRepo">Not configured</p>
+                        </div>
+                        <button onclick="resetGitHubConfig()" class="text-red-400 hover:text-red-300 text-sm font-medium px-3 py-1 rounded-lg hover:bg-red-500/10 transition-colors">
+                            Reset
+                        </button>
+                    </div>
+                    
+                    <div class="flex items-center justify-between p-4 bg-slate-800/50 rounded-xl border border-slate-700">
+                        <div>
+                            <p class="font-medium text-white">Auto Sync</p>
+                            <p class="text-sm text-slate-400">Sync on every change</p>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="autoSyncToggle" class="sr-only peer" checked onchange="toggleAutoSync()">
+                            <div class="w-11 h-6 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-600"></div>
+                        </label>
+                    </div>
+
+                    <div class="flex items-center justify-between p-4 bg-slate-800/50 rounded-xl border border-slate-700">
+                        <div>
+                            <p class="font-medium text-white">Offline Mode</p>
+                            <p class="text-sm text-slate-400">Allow editing without connection</p>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="offlineToggle" class="sr-only peer" checked onchange="toggleOfflineMode()">
+                            <div class="w-11 h-6 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-600"></div>
+                        </label>
+                    </div>
+
+                    <button onclick="exportEncryptedBackup()" class="w-full px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-medium transition-all flex items-center justify-center gap-2">
+                        <i class="fas fa-download"></i>
+                        Export Encrypted Backup
+                    </button>
+
+                    <label class="w-full px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-medium transition-all flex items-center justify-center gap-2 cursor-pointer">
+                        <i class="fas fa-upload"></i>
+                        Import Encrypted Backup
+                        <input type="file" class="hidden" accept=".json" onchange="importEncryptedBackup(this)">
+                    </label>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-6 right-6 transform translate-y-20 opacity-0 transition-all duration-300 z-[110]">
+        <div class="glass-panel px-6 py-4 rounded-xl border border-white/10 shadow-2xl flex items-center gap-3">
+            <div id="toastIcon" class="w-8 h-8 rounded-full bg-emerald-500/20 flex items-center justify-center">
+                <i class="fas fa-check text-emerald-400"></i>
+            </div>
+            <span id="toastMessage" class="text-white font-medium">Operation successful</span>
+        </div>
+    </div>
+
+    <script>
+        // Platform configurations
+        const platformConfig = {
+            'Replit': { icon: 'fa-code', color: 'from-orange-500 to-red-500', bg: 'bg-orange-500/20', text: 'text-orange-400' },
+            'Lovable': { icon: 'fa-heart', color: 'from-pink-500 to-rose-500', bg: 'bg-pink-500/20', text: 'text-pink-400' },
+            'Base44': { icon: 'fa-database', color: 'from-blue-500 to-cyan-500', bg: 'bg-blue-500/20', text: 'text-blue-400' },
+            'ChatGPT': { icon: 'fa-robot', color: 'from-emerald-500 to-teal-500', bg: 'bg-emerald-500/20', text: 'text-emerald-400' },
+            'Grok': { icon: 'fa-bolt', color: 'from-yellow-500 to-orange-500', bg: 'bg-yellow-500/20', text: 'text-yellow-400' },
+            'Gemini': { icon: 'fa-gem', color: 'from-blue-600 to-indigo-600', bg: 'bg-blue-600/20', text: 'text-blue-400' },
+            'BlueSeek': { icon: 'fa-search', color: 'from-cyan-500 to-blue-500', bg: 'bg-cyan-500/20', text: 'text-cyan-400' },
+            'Kimi': { icon: 'fa-moon', color: 'from-purple-500 to-indigo-500', bg: 'bg-purple-500/20', text: 'text-purple-400' },
+            'Google Gems': { icon: 'fa-gem', color: 'from-red-500 to-pink-500', bg: 'bg-red-500/20', text: 'text-red-400' }
+        };
+
+        // State
+        let projects = [];
+        let githubConfig = null;
+        let masterPassword = null;
+        let sha = null;
+        let autoSync = true;
+        let offlineMode = true;
+        let isOnline = navigator.onLine;
+        let pendingChanges = 0;
+        let syncInProgress = false;
+        let conflictResolution = null;
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            initializeApp();
+        });
+
+        // Network status listeners
+        window.addEventListener('online', () => {
+            isOnline = true;
+            updateConnectionStatus();
+            if (pendingChanges > 0) {
+                attemptSync();
+            }
+        });
+
+        window.addEventListener('offline', () => {
+            isOnline = false;
+            updateConnectionStatus();
+        });
+
+        function initializeApp() {
+            const encryptedConfig = localStorage.getItem('encryptedConfig');
+            
+            if (encryptedConfig) {
+                document.getElementById('unlockModal').classList.remove('hidden');
+            } else {
+                document.getElementById('setupModal').classList.remove('hidden');
+            }
+            
+            updateConnectionStatus();
+        }
+
+        function updateConnectionStatus() {
+            const statusEl = document.getElementById('connectionStatus');
+            const banner = document.getElementById('offlineBanner');
+            const nav = document.getElementById('mainNav');
+            
+            if (isOnline) {
+                statusEl.textContent = 'Online';
+                statusEl.className = 'text-emerald-400';
+                banner.classList.add('hidden');
+                nav.style.top = '0';
+            } else {
+                statusEl.textContent = 'Offline';
+                statusEl.className = 'text-yellow-400';
+                banner.classList.remove('hidden');
+                nav.style.top = '40px';
+            }
+        }
+
+        // Encryption functions
+        function encryptData(data, password) {
+            return CryptoJS.AES.encrypt(JSON.stringify(data), password, {
+                mode: CryptoJS.mode.GCM,
+                padding: CryptoJS.pad.Pkcs7
+            }).toString();
+        }
+
+        function decryptData(encryptedData, password) {
+            try {
+                const bytes = CryptoJS.AES.decrypt(encryptedData, password);
+                return JSON.parse(bytes.toString(CryptoJS.enc.Utf8));
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function hashPassword(password) {
+            return CryptoJS.SHA256(password).toString();
+        }
+
+        // Setup and Authentication
+        function saveGitHubConfig(e) {
+            e.preventDefault();
+            
+            const password = document.getElementById('masterPassword').value;
+            const confirmPass = document.getElementById('confirmPassword').value;
+            
+            if (password !== confirmPass) {
+                showToast('Passwords do not match', 'error');
+                return;
+            }
+            
+            if (password.length < 8) {
+                showToast('Password must be at least 8 characters', 'error');
+                return;
+            }
+            
+            masterPassword = password;
+            
+            githubConfig = {
+                token: document.getElementById('githubToken').value,
+                owner: document.getElementById('repoOwner').value,
+                repo: document.getElementById('repoName').value
+            };
+            
+            // Encrypt and store config
+            const encryptedConfig = encryptData(githubConfig, masterPassword);
+            localStorage.setItem('encryptedConfig', encryptedConfig);
+            localStorage.setItem('passwordHash', hashPassword(password));
+            
+            document.getElementById('setupModal').classList.add('hidden');
+            showToast('Secure storage initialized');
+            
+            // Initialize projects file on GitHub
+            initializeRemoteStorage();
+        }
+
+        function unlockData(e) {
+            e.preventDefault();
+            
+            const password = document.getElementById('unlockPassword').value;
+            const savedHash = localStorage.getItem('passwordHash');
+            
+            if (hashPassword(password) !== savedHash) {
+                showToast('Incorrect password', 'error');
+                return;
+            }
+            
+            masterPassword = password;
+            
+            const encryptedConfig = localStorage.getItem('encryptedConfig');
+            githubConfig = decryptData(encryptedConfig, password);
+            
+            if (!githubConfig) {
+                showToast('Decryption failed', 'error');
+                return;
+            }
+            
+            document.getElementById('unlockModal').classList.add('hidden');
+            loadProjects();
+        }
+
+        function resetConfiguration() {
+            if (!confirm('WARNING: This will delete all local data. Make sure you have a backup. Continue?')) return;
+            
+            localStorage.clear();
+            location.reload();
+        }
+
+        // GitHub API functions
+        async function initializeRemoteStorage() {
+            updateSyncStatus('loading', 'Initializing...');
+            
+            try {
+                // Check if file exists
+                const response = await fetch(
+                    `https://api.github.com/repos/${githubConfig.owner}/${githubConfig.repo}/contents/projects.json`,
+                    {
+                        headers: {
+                            'Authorization': `token ${githubConfig.token}`,
+                            'Accept': 'application/vnd.github.v3+json'
+                        }
+                    }
+                );
+                
+                if (response.status === 404) {
+                    // Create initial encrypted file
+                    const encryptedData = encryptData([], masterPassword);
+                    await saveToGitHub(encryptedData, 'Initialize encrypted storage');
+                } else if (response.ok) {
+                    const data = await response.json();
+                    sha = data.sha;
+                    // Load existing data
+                    await loadProjects();
+                }
+            } catch (error) {
+                console.error('Initialization error:', error);
+                showToast('Failed to initialize remote storage', 'error');
+            }
+        }
+
+        async function loadProjects() {
+            if (!githubConfig || !masterPassword) return;
+            
+            updateSyncStatus('loading', 'Loading...');
+            
+            try {
+                const response = await fetch(
+                    `https://api.github.com/repos/${githubConfig.owner}/${githubConfig.repo}/contents/projects.json`,
+                    {
+                        headers: {
+                            'Authorization': `token ${githubConfig.token}`,
+                            'Accept': 'application/vnd.github.v3+json'
+                        }
+                    }
+                );
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    sha = data.sha;
+                    const encryptedContent = atob(data.content);
+                    const decryptedProjects = decryptData(encryptedContent, masterPassword);
+                    
+                    if (decryptedProjects) {
+                        // Check for local pending changes
+                        const localPending = localStorage.getItem('pendingProjects');
+                        if (localPending && offlineMode) {
+                            const localProjects = JSON.parse(localPending);
+                            if (JSON.stringify(localProjects) !== JSON.stringify(decryptedProjects)) {
+                                showConflictResolution(localProjects, decryptedProjects);
+                                return;
+                            }
+                        }
+                        
+                        projects = decryptedProjects;
+                        saveToLocalCache();
+                        renderProjects();
+                        updateStats();
+                        updateSyncStatus('synced', 'Synced');
+                        pendingChanges = 0;
+                        updatePendingBadge();
+                    } else {
+                        throw new Error('Decryption failed');
+                    }
+                } else {
+                    throw new Error('Failed to load');
+                }
+            } catch (error) {
+                console.error('Load error:', error);
+                // Try to load from local cache
+                const cached = localStorage.getItem('cachedProjects');
+                if (cached) {
+                    projects = JSON.parse(cached);
+                    renderProjects();
+                    updateStats();
+                    updateSyncStatus('error', 'Offline mode');
+                    showToast('Using cached data. Sync when online.');
+                } else {
+                    projects = [];
+                    renderProjects();
+                    updateStats();
+                }
+            }
+        }
+
+        async function saveToGitHub(encryptedData = null, message = null) {
+            if (!githubConfig || !masterPassword || syncInProgress) return false;
+            
+            if (!isOnline) {
+                if (offlineMode) {
+                    saveToLocalCache();
+                    queuePendingChanges();
+                    showToast('Saved locally. Will sync when online.');
+                    return false;
+                } else {
+                    showToast('Cannot save: Offline mode disabled', 'error');
+                    return false;
+                }
+            }
+            
+            syncInProgress = true;
+            updateSyncStatus('loading', 'Encrypting & Saving...');
+            
+            try {
+                const dataToSave = encryptedData || encryptData(projects, masterPassword);
+                const commitMessage = message || `Update projects - ${new Date().toLocaleString()}`;
+                
+                const body = {
+                    message: commitMessage,
+                    content: btoa(dataToSave),
+                    sha: sha
+                };
+                
+                const response = await fetch(
+                    `https://api.github.com/repos/${githubConfig.owner}/${githubConfig.repo}/contents/projects.json`,
+                    {
+                        method: 'PUT',
+                        headers: {
+                            'Authorization': `token ${githubConfig.token}`,
+                            'Accept': 'application/vnd.github.v3+json',
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify(body)
+                    }
+                );
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    sha = data.content.sha;
+                    pendingChanges = 0;
+                    updatePendingBadge();
+                    saveToLocalCache();
+                    updateSyncStatus('synced', 'Synced');
+                    showToast('Saved securely to cloud');
+                    return true;
+                } else if (response.status === 409) {
+                    // Conflict detected
+                    showToast('Conflict detected. Resolving...', 'error');
+                    await handleConflict();
+                    return false;
+                } else {
+                    throw new Error('Save failed');
+                }
+            } catch (error) {
+                console.error('Save error:', error);
+                if (offlineMode) {
+                    queuePendingChanges();
+                    showToast('Saved locally. Sync failed.');
+                } else {
+                    updateSyncStatus('error', 'Save failed');
+                    showToast('Failed to save', 'error');
+                }
+                return false;
+            } finally {
+                syncInProgress = false;
+            }
+        }
+
+        // Local storage management
+        function saveToLocalCache() {
+            localStorage.setItem('cachedProjects', JSON.stringify(projects));
+            localStorage.setItem('lastSync', new Date().toISOString());
+        }
+
+        function queuePendingChanges() {
+            pendingChanges++;
+            localStorage.setItem('pendingProjects', JSON.stringify(projects));
+            updatePendingBadge();
+            updateSyncStatus('pending', `${pendingChanges} pending`);
+        }
+
+        function updatePendingBadge() {
+            const badge = document.getElementById('pendingBadge');
+            const count = document.getElementById('pendingCount');
+            
+            if (pendingChanges > 0) {
+                badge.classList.remove('hidden');
+                badge.classList.add('flex');
+                count.textContent = `${pendingChanges} pending`;
+            } else {
+                badge.classList.add('hidden');
+                badge.classList.remove('flex');
+            }
+        }
+
+        // Conflict resolution
+        function showConflictResolution(local, remote) {
+            document.getElementById('localChangeTime').textContent = `Modified: ${localStorage.getItem('lastSync') ? new Date(localStorage.getItem('lastSync')).toLocaleString() : 'Just now'}`;
+            document.getElementById('remoteChangeTime').textContent = `Modified: Remote version`;
+            document.getElementById('localChanges').textContent = `${local.length} projects locally`;
+            document.getElementById('remoteChanges').textContent = `${remote.length} projects remotely`;
+            
+            conflictResolution = { local, remote };
+            document.getElementById('conflictModal').classList.remove('hidden');
+        }
+
+        async function resolveConflict(strategy) {
+            document.getElementById('conflictModal').classList.add('hidden');
+            
+            if (!conflictResolution) return;
+            
+            const { local, remote } = conflictResolution;
+            
+            if (strategy === 'local') {
+                projects = local;
+            } else if (strategy === 'remote') {
+                projects = remote;
+            } else if (strategy === 'merge') {
+                // Merge unique projects from both
+                const merged = [...local];
+                remote.forEach(remoteProject => {
+                    if (!merged.find(p => p.id === remoteProject.id)) {
+                        merged.push(remoteProject);
+                    }
+                });
+                projects = merged;
+            }
+            
+            conflictResolution = null;
+            renderProjects();
+            updateStats();
+            
+            // Force save merged result
+            sha = null; // Clear SHA to force overwrite
+            await saveToGitHub();
+        }
+
+        async function handleConflict() {
+            // Reload remote data and show conflict resolution
+            await loadProjects();
+        }
+
+        // UI Functions
+        function renderProjects() {
+            const container = document.getElementById('projectsContainer');
+            const emptyState = document.getElementById('emptyState');
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const platformFilter = document.getElementById('platformFilter').value;
+            const statusFilter = document.getElementById('statusFilter').value;
+
+            let filtered = projects.filter(p => {
+                const matchesSearch = !searchTerm || 
+                    p.name.toLowerCase().includes(searchTerm) ||
+                    p.email.toLowerCase().includes(searchTerm) ||
+                    p.description.toLowerCase().includes(searchTerm);
+                const matchesPlatform = !platformFilter || p.platform === platformFilter;
+                const matchesStatus = !statusFilter || p.status === statusFilter;
+                return matchesSearch && matchesPlatform && matchesStatus;
+            });
+
+            if (filtered.length === 0) {
+                container.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            
+            container.innerHTML = filtered.map(project => {
+                const config = platformConfig[project.platform] || platformConfig['Replit'];
+                const statusClass = project.status === 'Active' ? 'status-active' : 
+                                   project.status === 'Paused' ? 'status-paused' : 'status-archived';
+                
+                return `
+                    <div class="platform-card rounded-2xl p-6 animate-fade-in group relative overflow-hidden">
+                        <div class="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br ${config.color} opacity-10 rounded-full blur-3xl -mr-16 -mt-16 pointer-events-none"></div>
+                        
+                        <div class="flex items-start justify-between mb-4 relative z-10">
+                            <div class="flex items-center gap-3">
+                                <div class="platform-icon ${config.bg} ${config.text} rounded-xl">
+                                    <i class="fas ${config.icon}"></i>
+                                </div>
+                                <div>
+                                    <h3 class="font-display font-bold text-lg text-white leading-tight">${escapeHtml(project.name)}</h3>
+                                    <span class="text-xs text-slate-400">${project.platform}</span>
+                                </div>
+                            </div>
+                            <div class="flex gap-2">
+                                <button onclick="editProject('${project.id}')" class="w-8 h-8 rounded-lg hover:bg-white/10 flex items-center justify-center text-slate-400 hover:text-white transition-colors">
+                                    <i class="fas fa-pen text-xs"></i>
+                                </button>
+                                <button onclick="deleteProject('${project.id}')" class="w-8 h-8 rounded-lg hover:bg-red-500/20 flex items-center justify-center text-slate-400 hover:text-red-400 transition-colors">
+                                    <i class="fas fa-trash text-xs"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="space-y-3 relative z-10">
+                            <div class="flex items-center gap-2 text-sm text-slate-300 bg-slate-900/50 p-2 rounded-lg">
+                                <i class="fas fa-envelope text-slate-500 text-xs"></i>
+                                <span class="truncate">${escapeHtml(project.email)}</span>
+                            </div>
+                            
+                            <p class="text-sm text-slate-400 line-clamp-2 h-10">${escapeHtml(project.description) || 'No description'}</p>
+                            
+                            <div class="flex items-center justify-between pt-2">
+                                <span class="px-3 py-1 rounded-full text-xs font-medium ${statusClass}">
+                                    ${project.status}
+                                </span>
+                                <a href="${project.url}" target="_blank" class="flex items-center gap-2 text-sm text-indigo-400 hover:text-indigo-300 transition-colors group/link">
+                                    <span>Open</span>
+                                    <i class="fas fa-external-link-alt text-xs transform group-hover/link:translate-x-1 transition-transform"></i>
+                                </a>
+                            </div>
+
+                            ${project.tags ? `
+                                <div class="flex flex-wrap gap-2 pt-2">
+                                    ${project.tags.split(',').map(tag => `
+                                        <span class="tag px-2 py-1 rounded-md text-xs text-indigo-300">${escapeHtml(tag.trim())}</span>
+                                    `).join('')}
+                                </div>
+                            ` : ''}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function updateStats() {
+            document.getElementById('totalProjects').textContent = projects.length;
+            document.getElementById('activeProjects').textContent = projects.filter(p => p.status === 'Active').length;
+            document.getElementById('uniqueEmails').textContent = [...new Set(projects.map(p => p.email))].length;
+        }
+
+        function filterProjects() {
+            renderProjects();
+        }
+
+        async function saveProject(e) {
+            e.preventDefault();
+            
+            const projectData = {
+                id: document.getElementById('projectId').value || Date.now().toString(),
+                name: document.getElementById('projectName').value,
+                platform: document.getElementById('projectPlatform').value,
+                email: document.getElementById('projectEmail').value,
+                url: document.getElementById('projectUrl').value,
+                description: document.getElementById('projectDescription').value,
+                status: document.getElementById('projectStatus').value,
+                tags: document.getElementById('projectTags').value,
+                updatedAt: new Date().toISOString()
+            };
+
+            const existingIndex = projects.findIndex(p => p.id === projectData.id);
+            if (existingIndex !== -1) {
+                projects[existingIndex] = projectData;
+                showToast('Project updated');
+            } else {
+                projectData.createdAt = new Date().toISOString();
+                projects.push(projectData);
+                showToast('Project created');
+            }
+
+            renderProjects();
+            updateStats();
+            closeModal();
+            
+            if (autoSync) {
+                await saveToGitHub();
+            } else {
+                queuePendingChanges();
+            }
+        }
+
+        async function deleteProject(id) {
+            if (!confirm('Delete this project?')) return;
+            
+            projects = projects.filter(p => p.id !== id);
+            renderProjects();
+            updateStats();
+            showToast('Project deleted');
+            
+            if (autoSync) {
+                await saveToGitHub();
+            } else {
+                queuePendingChanges();
+            }
+        }
+
+        // UI Helpers
+        function openModal() {
+            document.getElementById('projectId').value = '';
+            document.getElementById('projectForm').reset();
+            document.getElementById('modalTitle').textContent = 'New Project';
+            document.getElementById('projectModal').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('projectModal').classList.add('hidden');
+        }
+
+        function editProject(id) {
+            const project = projects.find(p => p.id === id);
+            if (!project) return;
+            
+            document.getElementById('projectId').value = project.id;
+            document.getElementById('projectName').value = project.name;
+            document.getElementById('projectPlatform').value = project.platform;
+            document.getElementById('projectEmail').value = project.email;
+            document.getElementById('projectUrl').value = project.url;
+            document.getElementById('projectDescription').value = project.description || '';
+            document.getElementById('projectStatus').value = project.status;
+            document.getElementById('projectTags').value = project.tags || '';
+            
+            document.getElementById('modalTitle').textContent = 'Edit Project';
+            document.getElementById('projectModal').classList.remove('hidden');
+        }
+
+        function openSettings() {
+            if (githubConfig) {
+                document.getElementById('settingsRepo').textContent = `${githubConfig.owner}/${githubConfig.repo}`;
+            }
+            document.getElementById('settingsModal').classList.remove('hidden');
+        }
+
+        function closeSettings() {
+            document.getElementById('settingsModal').classList.add('hidden');
+        }
+
+        function toggleAutoSync() {
+            autoSync = document.getElementById('autoSyncToggle').checked;
+        }
+
+        function toggleOfflineMode() {
+            offlineMode = document.getElementById('offlineToggle').checked;
+        }
+
+        async function manualSync() {
+            if (!isOnline) {
+                showToast('You are offline', 'error');
+                return;
+            }
+            await loadProjects();
+        }
+
+        async function attemptSync() {
+            if (!isOnline) {
+                showToast('Still offline. Check your connection.', 'error');
+                return;
+            }
+            
+            if (pendingChanges > 0) {
+                await saveToGitHub();
+            } else {
+                await loadProjects();
+            }
+        }
+
+        function updateSyncStatus(status, text) {
+            const icon = document.getElementById('syncIcon');
+            const textEl = document.getElementById('syncText');
+            const btnIcon = document.getElementById('syncIconBtn');
+            
+            textEl.textContent = text;
+            
+            if (status === 'loading') {
+                icon.className = 'w-2 h-2 rounded-full bg-yellow-500 sync-indicator';
+                btnIcon.className = 'fas fa-spinner fa-spin';
+            } else if (status === 'synced') {
+                icon.className = 'w-2 h-2 rounded-full bg-emerald-500';
+                btnIcon.className = 'fas fa-check';
+            } else if (status === 'error') {
+                icon.className = 'w-2 h-2 rounded-full bg-red-500';
+                btnIcon.className = 'fas fa-exclamation-triangle';
+            } else if (status === 'pending') {
+                icon.className = 'w-2 h-2 rounded-full bg-yellow-500';
+                btnIcon.className = 'fas fa-clock';
+            }
+        }
+
+        // Backup functions
+        function exportEncryptedBackup() {
+            const backup = {
+                encryptedConfig: localStorage.getItem('encryptedConfig'),
+                cachedProjects: localStorage.getItem('cachedProjects'),
+                pendingProjects: localStorage.getItem('pendingProjects'),
+                lastSync: localStorage.getItem('lastSync'),
+                exportedAt: new Date().toISOString()
+            };
+            
+            const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `ai-nexus-backup-${new Date().toISOString().split('T')[0]}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Encrypted backup downloaded');
+        }
+
+        function importEncryptedBackup(input) {
+            const file = input.files[0];
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const backup = JSON.parse(e.target.result);
+                    
+                    if (backup.encryptedConfig) localStorage.setItem('encryptedConfig', backup.encryptedConfig);
+                    if (backup.cachedProjects) localStorage.setItem('cachedProjects', backup.cachedProjects);
+                    if (backup.pendingProjects) localStorage.setItem('pendingProjects', backup.pendingProjects);
+                    if (backup.lastSync) localStorage.setItem('lastSync', backup.lastSync);
+                    
+                    showToast('Backup restored. Please unlock.');
+                    location.reload();
+                } catch (err) {
+                    showToast('Invalid backup file', 'error');
+                }
+            };
+            reader.readAsText(file);
+            input.value = '';
+        }
+
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            const icon = document.getElementById('toastIcon');
+            const msg = document.getElementById('toastMessage');
+            
+            msg.textContent = message;
+            
+            if (type === 'error') {
+                icon.className = 'w-8 h-8 rounded-full bg-red-500/20 flex items-center justify-center';
+                icon.innerHTML = '<i class="fas fa-exclamation text-red-400"></i>';
+            } else {
+                icon.className = 'w-8 h-8 rounded-full bg-emerald-500/20 flex items-center justify-center';
+                icon.innerHTML = '<i class="fas fa-check text-emerald-400"></i>';
+            }
+            
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                closeModal();
+                closeSettings();
+            }
+        });
+    </script>
+</body>
+</html>
