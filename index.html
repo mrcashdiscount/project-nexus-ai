@@ -140,17 +140,6 @@
             border: 1px solid rgba(99, 102, 241, 0.3);
         }
         
-        .loading-shimmer {
-            background: linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.1) 50%, rgba(255,255,255,0) 100%);
-            background-size: 200% 100%;
-            animation: shimmer 2s infinite;
-        }
-        
-        @keyframes shimmer {
-            0% { background-position: -200% 0; }
-            100% { background-position: 200% 0; }
-        }
-
         .btn-loading {
             position: relative;
             color: transparent !important;
@@ -780,27 +769,80 @@
             }
         }
 
-        // Encryption functions
+        // FIXED ENCRYPTION FUNCTIONS
+        // Using AES-CBC with random IV (compatible with standard CryptoJS)
+        
         function encryptData(data, password) {
             try {
-                return CryptoJS.AES.encrypt(JSON.stringify(data), password, {
-                    mode: CryptoJS.mode.GCM,
+                // Convert data to string
+                const dataStr = JSON.stringify(data);
+                
+                // Generate a random IV (16 bytes for AES)
+                const iv = CryptoJS.lib.WordArray.random(16);
+                
+                // Generate key from password using SHA-256
+                const key = CryptoJS.SHA256(password);
+                
+                // Encrypt using AES-CBC
+                const encrypted = CryptoJS.AES.encrypt(dataStr, key, {
+                    iv: iv,
+                    mode: CryptoJS.mode.CBC,
                     padding: CryptoJS.pad.Pkcs7
-                }).toString();
+                });
+                
+                // Combine IV + ciphertext and convert to string
+                // Format: base64(iv) + ':' + base64(ciphertext)
+                const ivBase64 = CryptoJS.enc.Base64.stringify(iv);
+                const ciphertextBase64 = encrypted.toString();
+                
+                return ivBase64 + ':' + ciphertextBase64;
+                
             } catch (e) {
                 console.error('Encryption error:', e);
+                console.error('Error details:', e.message);
                 return null;
             }
         }
 
         function decryptData(encryptedData, password) {
             try {
-                const bytes = CryptoJS.AES.decrypt(encryptedData, password);
-                const decryptedString = bytes.toString(CryptoJS.enc.Utf8);
-                if (!decryptedString) return null;
-                return JSON.parse(decryptedString);
+                // Split IV and ciphertext
+                const parts = encryptedData.split(':');
+                if (parts.length !== 2) {
+                    console.error('Invalid encrypted data format');
+                    return null;
+                }
+                
+                const ivBase64 = parts[0];
+                const ciphertextBase64 = parts[1];
+                
+                // Decode IV
+                const iv = CryptoJS.enc.Base64.parse(ivBase64);
+                
+                // Generate key from password
+                const key = CryptoJS.SHA256(password);
+                
+                // Decrypt
+                const decrypted = CryptoJS.AES.decrypt(ciphertextBase64, key, {
+                    iv: iv,
+                    mode: CryptoJS.mode.CBC,
+                    padding: CryptoJS.pad.Pkcs7
+                });
+                
+                // Convert to string
+                const decryptedStr = decrypted.toString(CryptoJS.enc.Utf8);
+                
+                if (!decryptedStr) {
+                    console.error('Decryption returned empty string');
+                    return null;
+                }
+                
+                // Parse JSON
+                return JSON.parse(decryptedStr);
+                
             } catch (e) {
                 console.error('Decryption error:', e);
+                console.error('Error details:', e.message);
                 return null;
             }
         }
@@ -871,7 +913,6 @@
             btn.disabled = true;
             
             try {
-                // Test repository access
                 const response = await fetch(`https://api.github.com/repos/${owner}/${repo}`, {
                     headers: {
                         'Authorization': `token ${token}`,
@@ -930,12 +971,6 @@
                 return;
             }
             
-            // Validate token format
-            if (!token.startsWith('ghp_') && !token.startsWith('github_pat_')) {
-                showSetupError('Invalid token format. Token should start with "ghp_" or "github_pat_"');
-                return;
-            }
-            
             setLoadingState(true);
             setSetupProgress('Validating credentials...', 20);
             
@@ -971,7 +1006,7 @@
                 
                 const encryptedConfig = encryptData(githubConfig, masterPassword);
                 if (!encryptedConfig) {
-                    throw new Error('Failed to encrypt configuration. Please try again.');
+                    throw new Error('Failed to encrypt configuration. Please check browser console for details.');
                 }
                 
                 localStorage.setItem('encryptedConfig', encryptedConfig);
@@ -1024,7 +1059,7 @@
                     // Create initial encrypted file
                     const encryptedData = encryptData([], masterPassword);
                     if (!encryptedData) {
-                        throw new Error('Encryption failed');
+                        throw new Error('Encryption failed during initialization');
                     }
                     
                     const createResponse = await fetch(
@@ -1057,7 +1092,6 @@
                 } else if (response.ok) {
                     const data = await response.json();
                     sha = data.sha;
-                    // Load existing data
                     await loadProjects();
                     return true;
                 } else {
@@ -1080,10 +1114,7 @@
             const btn = document.getElementById('unlockBtn');
             const btnText = document.getElementById('unlockBtnText');
             
-            // Hide previous error
             errorDiv.classList.add('hidden');
-            
-            // Show loading
             btn.disabled = true;
             btnText.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Decrypting...';
             
@@ -1101,23 +1132,18 @@
                     throw new Error('Failed to decrypt configuration. The data may be corrupted.');
                 }
                 
-                // Verify we have all required fields
                 if (!githubConfig.token || !githubConfig.owner || !githubConfig.repo) {
                     throw new Error('Invalid configuration data');
                 }
                 
                 document.getElementById('unlockModal').classList.add('hidden');
-                
-                // Load projects
                 await loadProjects();
-                
                 showToast('Welcome back! Data decrypted successfully.');
                 
             } catch (error) {
                 console.error('Unlock error:', error);
                 errorDiv.textContent = error.message;
                 errorDiv.classList.remove('hidden');
-                
                 btn.disabled = false;
                 btnText.textContent = 'Decrypt & Access';
             }
@@ -1149,7 +1175,6 @@
                         throw new Error('Failed to decrypt data. Wrong password or corrupted data.');
                     }
                     
-                    // Check for local pending changes
                     const localPending = localStorage.getItem('pendingProjects');
                     if (localPending && offlineMode) {
                         const localProjects = JSON.parse(localPending);
@@ -1167,7 +1192,6 @@
                     pendingChanges = 0;
                     updatePendingBadge();
                 } else if (response.status === 404) {
-                    // File doesn't exist yet
                     projects = [];
                     renderProjects();
                     updateStats();
@@ -1179,8 +1203,6 @@
                 }
             } catch (error) {
                 console.error('Load error:', error);
-                
-                // Try to load from local cache
                 const cached = localStorage.getItem('cachedProjects');
                 if (cached) {
                     try {
@@ -1283,7 +1305,6 @@
             }
         }
 
-        // Local storage management
         function saveToLocalCache() {
             localStorage.setItem('cachedProjects', JSON.stringify(projects));
             localStorage.setItem('lastSync', new Date().toISOString());
@@ -1310,7 +1331,6 @@
             }
         }
 
-        // Conflict resolution
         function showConflictResolution(local, remote) {
             document.getElementById('localChangeTime').textContent = `Modified: ${localStorage.getItem('lastSync') ? new Date(localStorage.getItem('lastSync')).toLocaleString() : 'Just now'}`;
             document.getElementById('remoteChangeTime').textContent = `Modified: Remote version`;
@@ -1354,7 +1374,6 @@
             await loadProjects();
         }
 
-        // UI Functions
         function renderProjects() {
             const container = document.getElementById('projectsContainer');
             const emptyState = document.getElementById('emptyState');
@@ -1501,7 +1520,6 @@
             }
         }
 
-        // UI Helpers
         function openModal() {
             document.getElementById('projectId').value = '';
             document.getElementById('projectForm').reset();
@@ -1592,14 +1610,17 @@
             }
         }
 
-        function resetConfiguration() {
-            if (!confirm('WARNING: This will delete all local data. Make sure you have a backup. Continue?')) return;
+        function resetGitHubConfig() {
+            if (!confirm('Reset GitHub configuration? Local data will be kept but you\'ll need to set up sync again.')) return;
             
-            localStorage.clear();
-            location.reload();
+            localStorage.removeItem('encryptedConfig');
+            localStorage.removeItem('passwordHash');
+            githubConfig = null;
+            masterPassword = null;
+            closeSettings();
+            document.getElementById('setupModal').classList.remove('hidden');
         }
 
-        // Backup functions
         function exportEncryptedBackup() {
             const backup = {
                 encryptedConfig: localStorage.getItem('encryptedConfig'),
@@ -1670,7 +1691,6 @@
             return div.innerHTML;
         }
 
-        // Keyboard shortcuts
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') {
                 closeModal();
